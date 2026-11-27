@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Fizyoterapistler {
+  Id             Int              @id(map: "PK__Fizyoter__3214EC07192050E2") @default(autoincrement())
+  AdSoyad        String           @db.NVarChar(100)
+  Aktif          Boolean          @default(true, map: "DF__Fizyotera__Aktif__160F4887")
+  Hastalar       Hastalar[]
+  HastaSurecleri HastaSurecleri[]
+  Randevular     Randevular[]
+}
+
+model Hastalar {
+  Id                    Int                     @id(map: "PK__Hastalar__3214EC07E435C1E7") @default(autoincrement())
+  AdSoyad               String                  @db.NVarChar(100)
+  Telefon               String                  @db.NVarChar(20)
+  DogumTarihi           DateTime?               @db.Date
+  TaniSikayet           String?                 @db.NVarChar(255)
+  HatirlatmaTelefonu    String?                 @db.NVarChar(20)
+  YakinlikBilgisi       String?                 @db.NVarChar(100)
+  KayitTarihi           DateTime?               @default(now(), map: "DF__Hastalar__KayitT__49C3F6B7") @db.DateTime
+  Aktif                 Boolean                 @default(true, map: "DF__Hastalar__Aktif__66603565")
+  FizyoterapistId       Int?
+  TedaviTuruId          Int?
+  HastaDurumu           String                  @default("Aktif", map: "DF_Hastalar_HastaDurumu") @db.NVarChar(30)
+  // YENİ: WhatsApp bildirimi izni (KVKK/Meta). false = izin yok, mesaj planlanmaz
+  WhatsAppIzni          Boolean                 @default(false, map: "DF_Hastalar_WhatsAppIzni")
+  // YENİ: iznin verildiği tarih (Türkiye saati; izin kaldırılınca null)
+  WhatsAppIzinTarihi    DateTime?               @db.DateTime
+  Fizyoterapistler      Fizyoterapistler?       @relation(fields: [FizyoterapistId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Hastalar_Fizyoterapistler")
+  TedaviTurleri         TedaviTurleri?          @relation(fields: [TedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Hastalar_TedaviTurleri")
+  HastaSurecleri        HastaSurecleri[]
+  Odemeler              Odemeler[]
+  PaketOnaylari         PaketOnaylari[]
+  PilatesOlcumleri      PilatesOlcumleri[]
+  Randevular            Randevular[]
+  SeansHakHareketleri   SeansHakHareketleri[]
+  SeansPaketleri        SeansPaketleri[]
+  // elle seans düşme / iade kayıtları
+  SeansElleHareketleri  SeansElleHareketleri[]
+}
+
+model HastaSurecleri {
+  Id                                                                    Int                   @id(map: "PK__HastaSur__3214EC07FB509AEC") @default(autoincrement())
+  HastaId                                                               Int
+  BaslangicTarihi                                                       DateTime              @default(now(), map: "DF__HastaSure__Basla__3D2915A8") @db.DateTime
+  TamamlanmaTarihi                                                      DateTime?             @db.DateTime
+  Durum                                                                 String                @default("Aktif", map: "DF__HastaSure__Durum__3E1D39E1") @db.NVarChar(30)
+  TedaviTuruId                                                          Int?
+  FizyoterapistId                                                       Int?
+  Fizyoterapistler                                                      Fizyoterapistler?     @relation(fields: [FizyoterapistId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_HastaSurecleri_Fizyoterapistler")
+  Hastalar                                                              Hastalar              @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_HastaSurecleri_Hastalar")
+  TedaviTurleri                                                         TedaviTurleri?        @relation(fields: [TedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_HastaSurecleri_TedaviTurleri")
+  PilatesOlcumleri                                                      PilatesOlcumleri[]
+  Randevular                                                            Randevular[]
+  SeansHakHareketleri_SeansHakHareketleri_HedefSurecIdToHastaSurecleri  SeansHakHareketleri[] @relation("SeansHakHareketleri_HedefSurecIdToHastaSurecleri")
+  SeansHakHareketleri_SeansHakHareketleri_KaynakSurecIdToHastaSurecleri SeansHakHareketleri[] @relation("SeansHakHareketleri_KaynakSurecIdToHastaSurecleri")
+  SeansPaketleri                                                        SeansPaketleri[]
+  SurecTedaviTurleri                                                    SurecTedaviTurleri[]
+}
+
+model Kullanicilar {
+  Id                   Int                    @id(map: "PK__Kullanic__3214EC0772461648") @default(autoincrement())
+  AdSoyad              String                 @db.NVarChar(150)
+  KullaniciAdi         String                 @unique(map: "UQ_Kullanicilar_KullaniciAdi") @db.NVarChar(100)
+  SifreHash            String                 @db.NVarChar(255)
+  Rol                  String                 @default("Kullanici", map: "DF_Kullanicilar_Rol") @db.NVarChar(50)
+  Aktif                Boolean                @default(true, map: "DF_Kullanicilar_Aktif")
+  OlusturmaTarihi      DateTime               @default(dbgenerated("sysdatetime()"), map: "DF_Kullanicilar_OlusturmaTarihi")
+  // kullanıcının yaptığı elle seans işlemleri
+  SeansElleHareketleri SeansElleHareketleri[]
+}
+
+model Odemeler {
+  Id             Int            @id(map: "PK__Odemeler__3214EC07775B5C63") @default(autoincrement())
+  HastaId        Int
+  PaketId        Int
+  Tutar          Decimal        @db.Decimal(10, 2)
+  OdemeTarihi    DateTime       @default(now(), map: "DF__Odemeler__OdemeT__6FE99F9F") @db.DateTime
+  OdemeTuru      String         @db.NVarChar(30)
+  Hastalar       Hastalar       @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_Odemeler_Hastalar")
+  SeansPaketleri SeansPaketleri @relation(fields: [PaketId], references: [Id], onUpdate: NoAction, map: "FK_Odemeler_SeansPaketleri")
+}
+
+model PaketOnaylari {
+  Id                   Int            @id(map: "PK__PaketOna__3214EC070620903A") @default(autoincrement())
+  HastaId              Int
+  PaketId              Int
+  OnaylananSeansSayisi Int
+  OnaylananUcret       Decimal        @db.Decimal(10, 2)
+  Onaylandi            Boolean        @default(false, map: "DF__PaketOnay__Onayl__02FC7413")
+  OnayTarihi           DateTime?      @db.DateTime
+  Hastalar             Hastalar       @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_PaketOnaylari_Hastalar")
+  SeansPaketleri       SeansPaketleri @relation(fields: [PaketId], references: [Id], onUpdate: NoAction, map: "FK_PaketOnaylari_SeansPaketleri")
+}
+
+model PilatesOlcumleri {
+  Id                 Int                 @id(map: "PK__PilatesO__3214EC07A24DFCE9") @default(autoincrement())
+  HastaId            Int
+  OlcumTarihi        DateTime            @default(now(), map: "DF__PilatesOl__Olcum__74AE54BC") @db.Date
+  Kilo               Decimal?            @db.Decimal(5, 2)
+  Bel                Decimal?            @db.Decimal(5, 2)
+  Kalca              Decimal?            @db.Decimal(5, 2)
+  Gogus              Decimal?            @db.Decimal(5, 2)
+  SagKol             Decimal?            @db.Decimal(5, 2)
+  SolKol             Decimal?            @db.Decimal(5, 2)
+  SagBacak           Decimal?            @db.Decimal(5, 2)
+  SolBacak           Decimal?            @db.Decimal(5, 2)
+  SurecId            Int?
+  SurecTedaviTuruId  Int?
+  Hastalar           Hastalar            @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_PilatesOlcumleri_Hastalar")
+  HastaSurecleri     HastaSurecleri?     @relation(fields: [SurecId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PilatesOlcumleri_HastaSurecleri")
+  SurecTedaviTurleri SurecTedaviTurleri? @relation(fields: [SurecTedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PilatesOlcumleri_SurecTedaviTurleri")
+}
+
+model Randevular {
+  Id                  Int                 @id(map: "PK__Randevul__3214EC07BD829200") @default(autoincrement())
+  HastaId             Int
+  RandevuTarihi       DateTime            @db.DateTime
+  SureDakika          Int                 @default(60, map: "DF__Randevula__SureD__628FA481")
+  Fizyoterapist       String?             @db.NVarChar(100)
+  Durum               String              @default("Bekliyor", map: "DF__Randevula__Durum__6383C8BA") @db.NVarChar(30)
+  HastaOnayi          String?             @db.NVarChar(30)
+  OlusturmaTarihi     DateTime            @default(now(), map: "DF__Randevula__Olust__6477ECF3") @db.DateTime
+  SeansDusuldu        Boolean             @default(false, map: "DF__Randevula__Seans__6754599E")
+  KullanilanPaketId   Int?
+  OncekiRandevuTarihi DateTime?           @db.DateTime
+  FizyoterapistId     Int?
+  TedaviTuruId        Int?
+  SurecId             Int?
+  SurecTedaviTuruId   Int?
+  Fizyoterapistler    Fizyoterapistler?   @relation(fields: [FizyoterapistId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Randevular_Fizyoterapistler")
+  Hastalar            Hastalar            @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_Randevular_Hastalar")
+  HastaSurecleri      HastaSurecleri?     @relation(fields: [SurecId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Randevular_HastaSurecleri")
+  SurecTedaviTurleri  SurecTedaviTurleri? @relation(fields: [SurecTedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Randevular_SurecTedaviTurleri")
+  TedaviTurleri       TedaviTurleri?      @relation(fields: [TedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Randevular_TedaviTurleri")
+  WhatsAppMesajlari   WhatsAppMesajlari[]
+}
+
+model SeansHakHareketleri {
+  Id                                                                                 Int                 @id(map: "PK__SeansHak__3214EC07FE2C8936") @default(autoincrement())
+  HastaId                                                                            Int
+  KaynakSurecId                                                                      Int
+  KaynakSurecTedaviTuruId                                                            Int
+  KaynakPaketId                                                                      Int
+  SeansSayisi                                                                        Int
+  HareketTuru                                                                        String              @db.NVarChar(30)
+  HareketTarihi                                                                      DateTime            @default(now(), map: "DF__SeansHakH__Harek__6FB49575") @db.DateTime
+  HedefSurecId                                                                       Int?
+  HedefSurecTedaviTuruId                                                             Int?
+  Hastalar                                                                           Hastalar            @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_SeansHakHareketleri_Hasta")
+  HastaSurecleri_SeansHakHareketleri_HedefSurecIdToHastaSurecleri                    HastaSurecleri?     @relation("SeansHakHareketleri_HedefSurecIdToHastaSurecleri", fields: [HedefSurecId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansHakHareketleri_HedefSurec")
+  SurecTedaviTurleri_SeansHakHareketleri_HedefSurecTedaviTuruIdToSurecTedaviTurleri  SurecTedaviTurleri? @relation("SeansHakHareketleri_HedefSurecTedaviTuruIdToSurecTedaviTurleri", fields: [HedefSurecTedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansHakHareketleri_HedefTedavi")
+  SeansPaketleri_SeansHakHareketleri_KaynakPaketIdToSeansPaketleri                   SeansPaketleri      @relation("SeansHakHareketleri_KaynakPaketIdToSeansPaketleri", fields: [KaynakPaketId], references: [Id], onUpdate: NoAction, map: "FK_SeansHakHareketleri_KaynakPaket")
+  HastaSurecleri_SeansHakHareketleri_KaynakSurecIdToHastaSurecleri                   HastaSurecleri      @relation("SeansHakHareketleri_KaynakSurecIdToHastaSurecleri", fields: [KaynakSurecId], references: [Id], onUpdate: NoAction, map: "FK_SeansHakHareketleri_KaynakSurec")
+  SurecTedaviTurleri_SeansHakHareketleri_KaynakSurecTedaviTuruIdToSurecTedaviTurleri SurecTedaviTurleri  @relation("SeansHakHareketleri_KaynakSurecTedaviTuruIdToSurecTedaviTurleri", fields: [KaynakSurecTedaviTuruId], references: [Id], onUpdate: NoAction, map: "FK_SeansHakHareketleri_KaynakTedavi")
+  SeansPaketleri_SeansPaketleri_KaynakHakHareketiIdToSeansHakHareketleri             SeansPaketleri[]    @relation("SeansPaketleri_KaynakHakHareketiIdToSeansHakHareketleri")
+}
+
+model SeansPaketleri {
+  Id                                                                          Int                    @id(map: "PK__SeansPak__3214EC077809B865") @default(autoincrement())
+  HastaId                                                                     Int
+  ToplamSeans                                                                 Int
+  KullanilanSeans                                                             Int                    @default(0, map: "DF__SeansPake__Kulla__5CD6CB2B")
+  PaketUcreti                                                                 Decimal?               @db.Decimal(10, 2)
+  BaslangicTarihi                                                             DateTime               @default(now(), map: "DF__SeansPake__Basla__5DCAEF64") @db.Date
+  Aktif                                                                       Boolean                @default(true, map: "DF__SeansPake__Aktif__5EBF139D")
+  SurecId                                                                     Int?
+  SurecTedaviTuruId                                                           Int?
+  KaynakHakHareketiId                                                         Int?
+  Odemeler                                                                    Odemeler[]
+  PaketOnaylari                                                               PaketOnaylari[]
+  SeansHakHareketleri_SeansHakHareketleri_KaynakPaketIdToSeansPaketleri       SeansHakHareketleri[]  @relation("SeansHakHareketleri_KaynakPaketIdToSeansPaketleri")
+  Hastalar                                                                    Hastalar               @relation(fields: [HastaId], references: [Id], onUpdate: NoAction, map: "FK_SeansPaketleri_Hastalar")
+  HastaSurecleri                                                              HastaSurecleri?        @relation(fields: [SurecId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansPaketleri_HastaSurecleri")
+  SeansHakHareketleri_SeansPaketleri_KaynakHakHareketiIdToSeansHakHareketleri SeansHakHareketleri?   @relation("SeansPaketleri_KaynakHakHareketiIdToSeansHakHareketleri", fields: [KaynakHakHareketiId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansPaketleri_KaynakHakHareketi")
+  SurecTedaviTurleri                                                          SurecTedaviTurleri?    @relation(fields: [SurecTedaviTuruId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansPaketleri_SurecTedaviTurleri")
+  // bu pakette yapılan elle seans işlemleri
+  SeansElleHareketleri                                                        SeansElleHareketleri[]
+}
+
+// Elle seans düşme (+1) / iade (-1) kayıtları
+model SeansElleHareketleri {
+  Id             Int            @id(map: "PK_SeansElleHareketleri") @default(autoincrement())
+  HastaId        Int
+  PaketId        Int
+  // 1 = düşüldü, -1 = iade edildi (veritabanında CHECK kuralı var)
+  Miktar         Int
+  Aciklama       String?        @db.NVarChar(255)
+  KullaniciId    Int
+  // Türkiye saati, turkiyeSimdi() ile yazılır
+  HareketTarihi  DateTime       @db.DateTime
+  Hastalar       Hastalar       @relation(fields: [HastaId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansElleHareketleri_Hastalar")
+  SeansPaketleri SeansPaketleri @relation(fields: [PaketId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansElleHareketleri_SeansPaketleri")
+  Kullanicilar   Kullanicilar   @relation(fields: [KullaniciId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_SeansElleHareketleri_Kullanicilar")
+}
+
+model SurecTedaviTurleri {
+  Id                                                                                  Int                   @id(map: "PK__SurecTed__3214EC077C1A696E") @default(autoincrement())
+  SurecId                                                                             Int
+  TedaviTuruId                                                                        Int
+  Aktif                                                                               Boolean               @default(true, map: "DF__SurecTeda__Aktif__503BEA1C")
+  EklenmeTarihi                                                                       DateTime              @default(now(), map: "DF__SurecTeda__Eklen__51300E55") @db.DateTime
+  BaslangicTarihi                                                                     DateTime?             @db.DateTime
+  BitisTarihi                                                                         DateTime?             @db.DateTime
+  PilatesOlcumleri                                                                    PilatesOlcumleri[]
+  Randevular                                                                          Randevular[]
+  SeansHakHareketleri_SeansHakHareketleri_HedefSurecTedaviTuruIdToSurecTedaviTurleri  SeansHakHareketleri[] @relation("SeansHakHareketleri_HedefSurecTedaviTuruIdToSurecTedaviTurleri")
+  SeansHakHareketleri_SeansHakHareketleri_KaynakSurecTedaviTuruIdToSurecTedaviTurleri SeansHakHareketleri[] @relation("SeansHakHareketleri_KaynakSurecTedaviTuruIdToSurecTedaviTurleri")
+  SeansPaketleri                                                                      SeansPaketleri[]
+  HastaSurecleri                                                                      HastaSurecleri        @relation(fields: [SurecId], references: [Id], onUpdate: NoAction, map: "FK_SurecTedaviTurleri_HastaSurecleri")
+  TedaviTurleri                                                                       TedaviTurleri         @relation(fields: [TedaviTuruId], references: [Id], onUpdate: NoAction, map: "FK_SurecTedaviTurleri_TedaviTurleri")
+}
+
+model TedaviTurleri {
+  Id                 Int                  @id(map: "PK__TedaviTu__3214EC071F9546CD") @default(autoincrement())
+  TedaviAdi          String               @db.NVarChar(100)
+  Aktif              Boolean              @default(true, map: "DF__TedaviTur__Aktif__18EBB532")
+  Hastalar           Hastalar[]
+  HastaSurecleri     HastaSurecleri[]
+  Randevular         Randevular[]
+  SurecTedaviTurleri SurecTedaviTurleri[]
+}
+
+model WhatsAppMesajlari {
+  Id                      Int        @id(map: "PK__WhatsApp__3214EC0702D0344D") @default(autoincrement())
+  RandevuId               Int
+  Telefon                 String     @db.NVarChar(20)
+  MesajTuru               String     @db.NVarChar(30)
+  PlanlananGonderimTarihi DateTime   @db.DateTime
+  GonderimTarihi          DateTime?  @db.DateTime
+  Durum                   String     @default("N'Bekliyor'", map: "DF_WhatsAppMesajlari_Durum") @db.NVarChar(20)
+  ProviderMesajId         String?    @db.NVarChar(200)
+  HataMesaji              String?
+  OlusturmaTarihi         DateTime   @default(now(), map: "DF_WhatsAppMesajlari_OlusturmaTarihi") @db.DateTime
+  Randevular              Randevular @relation(fields: [RandevuId], references: [Id], onUpdate: NoAction, map: "FK_WhatsAppMesajlari_Randevular")
+}

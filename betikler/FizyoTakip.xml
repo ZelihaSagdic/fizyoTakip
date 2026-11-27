@@ -1,0 +1,39 @@
+<!--
+  FizyoTakip Windows servisi ayarları (WinSW 2.12)
+  Kullanım: bu dosya C:\FizyoServis\FizyoTakip.xml olarak,
+  WinSW programı da C:\FizyoServis\FizyoTakip.exe olarak durur (adları aynı olmalı).
+  Servis Windows'un SYSTEM hesabıyla çalışır (veritabanında NT AUTHORITY\SYSTEM'e okuma/yazma izni verilmiş olmalı).
+-->
+<service>
+  <!-- Servisin sistemdeki adı, görünen adı ve açıklaması -->
+  <id>FizyoTakip</id>
+  <name>FizyoTakip</name>
+  <description>FizyoTakip klinik yonetim sistemi (backend + arayuz, port 3000)</description>
+
+  <!-- Çalıştırılacak program: node, tsx ile src/index.ts'i çalıştırır (npm start ile aynı iş) -->
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>--import tsx src/index.ts</arguments>
+  <!-- Çalışma klasörü: .env ve frontend/dist buna göre bulunur -->
+  <workingdirectory>C:\projeler\fizyotakip\backend</workingdirectory>
+
+  <!-- Bilgisayar açılınca kendiliğinden, biraz gecikmeli başlasın -->
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <!-- SQL Server başlamadan başlamasın -->
+  <depend>MSSQL$SQLEXPRESS01</depend>
+
+  <!-- Çökerse 10 saniye sonra yeniden başlasın; sayaç 1 saatte sıfırlansın -->
+  <onfailure action="restart" delay="10 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Durdururken en fazla 15 saniye bekle, sonra zorla kapat -->
+  <stoptimeout>15 sec</stoptimeout>
+
+  <!-- Kayıtlar (log): C:\FizyoLog içinde FizyoTakip.out.log (normal yazılar) ve FizyoTakip.err.log (hatalar).
+       Dosya 1 MB'ı geçince yenisine geçer, en fazla 8 eski dosya saklanır. -->
+  <logpath>C:\FizyoLog</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>1024</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>
